@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polícia RCC · Banco de Questões</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef2f7; --surface:#ffffff; --ink:#14213d; --muted:#5b6678;
+  --line:#d3dbe6; --accent:#1c3d78; --accent-ink:#ffffff;
+  --ok:#1b7f5c; --ok-bg:#dff3ea; --bad:#b4432e; --bad-bg:#f8e3de;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1624; --surface:#18233a; --ink:#e8edf6; --muted:#97a3b8;
+    --line:#2b3a57; --accent:#e0b13c; --accent-ink:#0f1624;
+    --ok:#6fd1a6; --ok-bg:#163a2e; --bad:#f09a86; --bad-bg:#40211b;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:18px; line-height:1.55; min-height:100vh;
+}
+.wrap{max-width:720px; margin:0 auto; padding:24px 18px 64px}
+header{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:28px}
+h1{font-size:1.5rem; margin:0}
+.sub{font-weight:400; color:var(--muted); font-size:1.05rem}
+.stats{color:var(--muted); font-size:.95rem}
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:24px}
+label{display:block; font-weight:700; margin:0 0 6px}
+select,button{font:inherit}
+select{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink)}
+input[type=text]{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit}
+.erro{color:var(--bad); font-size:.92rem; margin:6px 0 0}
+.field{margin-bottom:18px}
+.check{display:flex; gap:10px; align-items:center; font-weight:400; margin:0}
+.check input{width:20px; height:20px; accent-color:var(--accent)}
+.btn{
+  display:inline-block; padding:12px 22px; border-radius:8px; border:2px solid var(--accent);
+  background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer;
+}
+.btn.ghost{background:transparent; color:var(--accent)}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.hidden{display:none}
+.bar{height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin-bottom:8px}
+.bar i{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
+.meta{display:flex; justify-content:space-between; color:var(--muted); font-size:.92rem; margin-bottom:18px}
+.enunciado{font-size:1.2rem; margin:0 0 20px}
+.alts{display:grid; gap:10px; padding:0; margin:0; list-style:none}
+.alt{
+  width:100%; text-align:left; display:flex; gap:12px; padding:13px 14px;
+  background:var(--bg); color:var(--ink); border:2px solid var(--line); border-radius:8px; cursor:pointer;
+}
+.alt:hover:not(:disabled){border-color:var(--accent)}
+.alt b{flex:none; width:1.6em}
+.alt.ok{border-color:var(--ok); background:var(--ok-bg)}
+.alt.bad{border-color:var(--bad); background:var(--bad-bg)}
+.alt:disabled{cursor:default}
+.fb{margin-top:18px; padding:14px 16px; border-radius:8px; border-left:5px solid}
+.fb.ok{background:var(--ok-bg); border-color:var(--ok)}
+.fb.bad{background:var(--bad-bg); border-color:var(--bad)}
+.fb p{margin:4px 0 0}
+.actions{margin-top:20px; display:flex; gap:12px; flex-wrap:wrap}
+.nota{font-size:3rem; font-weight:700; margin:0; line-height:1.1}
+.rev{margin:20px 0 0; padding:0; list-style:none; display:grid; gap:12px}
+.rev li{border:1px solid var(--line); border-radius:8px; padding:12px 14px}
+.rev small{color:var(--muted); display:block}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Polícia RCC <span class="sub">· Banco de Questões</span></h1>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <!-- Tela inicial -->
+  <section class="panel" id="setup">
+    <div class="field">
+      <label for="nick">Nick do militar (Habbo)</label>
+      <input type="text" id="nick" maxlength="30" autocomplete="off" placeholder="Digite seu nick">
+      <p class="erro hidden" id="nickErro">Digite o nick do militar para começar.</p>
+    </div>
+    <div class="field">
+      <label for="materia">Documento</label>
+      <select id="materia"></select>
+    </div>
+    <div class="field">
+      <label for="qtd">Quantidade de questões</label>
+      <select id="qtd"></select>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="embaralhar" checked> Embaralhar a ordem das questões</label>
+    </div>
+    <button class="btn" id="comecar">Começar</button>
+  </section>
+
+  <!-- Questão -->
+  <section class="panel hidden" id="quiz">
+    <div class="bar"><i id="barra"></i></div>
+    <div class="meta"><span id="pos"></span><span id="mat"></span></div>
+    <p class="enunciado" id="enunciado"></p>
+    <ul class="alts" id="alts"></ul>
+    <div class="fb hidden" id="fb" role="status"></div>
+    <div class="actions">
+      <button class="btn hidden" id="proxima">Próxima questão</button>
+      <button class="btn ghost" id="sair">Encerrar</button>
+    </div>
+  </section>
+
+  <!-- Resultado -->
+  <section class="panel hidden" id="resultado">
+    <p class="nota" id="nota"></p>
+    <p id="resumo"></p>
+    <p class="stats" id="envio" role="status"></p>
+    <ul class="rev" id="rev"></ul>
+    <div class="actions">
+      <button class="btn" id="refazer">Refazer</button>
+      <button class="btn ghost" id="voltar">Escolher outra matéria</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ============================================================
+   BANCO DE QUESTÕES — edite aqui.
+   Para adicionar uma questão, copie um bloco e mude os campos.
+   "documento" define em qual documento a questão aparece no filtro.
+   "correta" é a posição da alternativa certa (0 = A, 1 = B, ...).
+   ============================================================ */
+const QUESTOES = [
+  /* ---------- Código Penal Militar ---------- */
+  { documento:"Código Penal Militar", enunciado:"[EXEMPLO] Substitua esta pergunta pelo conteúdo do Código Penal Militar.",
+    alternativas:["Alternativa A","Alternativa B","Alternativa C","Alternativa D"], correta:0,
+    explicacao:"Explicação da resposta certa." },
+  { documento:"Código Penal Militar", enunciado:"[EXEMPLO] Segunda pergunta de modelo do Código Penal Militar.",
+    alternativas:["Alternativa A","Alternativa B","Alternativa C","Alternativa D"], correta:1,
+    explicacao:"Explicação da resposta certa." },
+
+  /* ---------- Código de Conduta Militar ---------- */
+  { documento:"Código de Conduta Militar", enunciado:"[EXEMPLO] Substitua esta pergunta pelo conteúdo do Código de Conduta Militar.",
+    alternativas:["Alternativa A","Alternativa B","Alternativa C","Alternativa D"], correta:0,
+    explicacao:"Explicação da resposta certa." },
+  { documento:"Código de Conduta Militar", enunciado:"[EXEMPLO] Segunda pergunta de modelo do Código de Conduta Militar.",
+    alternativas:["Alternativa A","Alternativa B","Alternativa C","Alternativa D"], correta:1,
+    explicacao:"Explicação da resposta certa." },
+
+  /* ---------- Plano de Controle Emergencial ---------- */
+  { documento:"Plano de Controle Emergencial", enunciado:"[EXEMPLO] Substitua esta pergunta pelo conteúdo do Plano de Controle Emergencial.",
+    alternativas:["Alternativa A","Alternativa B","Alternativa C","Alternativa D"], correta:0,
+    explicacao:"Explicação da resposta certa." },
+  { documento:"Plano de Controle Emergencial", enunciado:"[EXEMPLO] Segunda pergunta de modelo do Plano de Controle Emergencial.",
+    alternativas:["Alternativa A","Alternativa B","Alternativa C","Alternativa D"], correta:1,
+    explicacao:"Explicação da resposta certa." }
+];
+
+/* ---------- código (não precisa mexer daqui para baixo) ---------- */
+const $ = id => document.getElementById(id);
+const LETRAS = "ABCDEFGH";
+const KEY = "bq-stats";
+/* Cole aqui o link do Apps Script (termina em /exec) para enviar os resultados à planilha.
+   Deixe vazio para desativar o envio. */
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbzdQXq5VkuvsgKfwho1s4X4VCuMPu3NW3VS0u6JUVi29igQztuHURMOCS1n8gemZFU-/exec";
+let nickAtual = "", docAtual = "";
+let fila = [], idx = 0, acertos = 0, erros = [], respondida = false;
+
+function lerStats(){
+  try { return JSON.parse(localStorage.getItem(KEY)) || {respondidas:0, acertos:0}; }
+  catch(e){ return {respondidas:0, acertos:0}; }
+}
+function gravarStats(s){
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){}
+}
+function mostrarStats(){
+  const s = lerStats();
+  $("stats").textContent = s.respondidas
+    ? `Histórico: ${s.acertos} acertos em ${s.respondidas} respondidas`
+    : "Nenhuma questão respondida ainda";
+}
+function tela(nome){
+  ["setup","quiz","resultado"].forEach(t => $(t).classList.toggle("hidden", t !== nome));
+}
+function embaralhar(a){
+  a = a.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function filtradas(){
+  const m = $("materia").value;
+  return m === "__todas" ? QUESTOES : QUESTOES.filter(q => q.documento === m);
+}
+function atualizarQtd(){
+  const total = filtradas().length;
+  const html = [10,20,30,50].map(n => `<option value="${n}">${n} questões</option>`).join("") +
+    `<option value="${total}">Todas (${total})</option>`;
+  $("qtd").innerHTML = html;
+  $("qtd").value = "10";
+}
+function montarSetup(){
+  const mats = [...new Set(QUESTOES.map(q => q.documento))];
+  $("materia").innerHTML = `<option value="__todas">Todos os documentos</option>` +
+    mats.map(m => `<option>${m}</option>`).join("");
+  atualizarQtd();
+  mostrarStats();
+}
+function comecar(){
+  const nick = $("nick").value.trim();
+  if(!nick){
+    $("nickErro").classList.remove("hidden");
+    $("nick").focus();
+    return;
+  }
+  $("nickErro").classList.add("hidden");
+  nickAtual = nick;
+  try { localStorage.setItem("bq-nick", nick); } catch(e){}
+  docAtual = $("materia").value === "__todas" ? "Todos os documentos" : $("materia").value;
+  let lista = filtradas();
+  if($("embaralhar").checked) lista = embaralhar(lista);
+  fila = lista.slice(0, parseInt($("qtd").value, 10));
+  idx = 0; acertos = 0; erros = [];
+  tela("quiz");
+  mostrar();
+}
+function mostrar(){
+  const q = fila[idx];
+  respondida = false;
+  $("barra").style.width = (idx / fila.length * 100) + "%";
+  $("pos").textContent = `Questão ${idx+1} de ${fila.length}`;
+  $("mat").textContent = q.documento;
+  $("enunciado").textContent = q.enunciado;
+  $("fb").classList.add("hidden");
+  $("proxima").classList.add("hidden");
+  $("proxima").textContent = idx === fila.length-1 ? "Ver resultado" : "Próxima questão";
+  $("alts").innerHTML = "";
+  q.alternativas.forEach((txt, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.className = "alt";
+    b.innerHTML = `<b>${LETRAS[i]})</b><span></span>`;
+    b.lastChild.textContent = txt;
+    b.addEventListener("click", () => responder(i));
+    li.appendChild(b);
+    $("alts").appendChild(li);
+  });
+}
+function responder(i){
+  if(respondida) return;
+  respondida = true;
+  const q = fila[idx];
+  const certo = i === q.correta;
+  const botoes = $("alts").querySelectorAll(".alt");
+  botoes.forEach((b, k) => {
+    b.disabled = true;
+    if(k === q.correta) b.classList.add("ok");
+    else if(k === i) b.classList.add("bad");
+  });
+  const s = lerStats();
+  s.respondidas++;
+  if(certo){ acertos++; s.acertos++; } else erros.push({q, marcada:i});
+  gravarStats(s); mostrarStats();
+  const fb = $("fb");
+  fb.className = "fb " + (certo ? "ok" : "bad");
+  fb.innerHTML = `<strong>${certo ? "Resposta certa" : "Resposta errada"}</strong>`;
+  if(q.explicacao){
+    const p = document.createElement("p");
+    p.textContent = q.explicacao;
+    fb.appendChild(p);
+  }
+  $("proxima").classList.remove("hidden");
+  $("proxima").focus();
+}
+function proxima(){
+  idx++;
+  if(idx < fila.length) mostrar(); else fim();
+}
+function enviarResultado(pct){
+  const el = $("envio");
+  el.textContent = "";
+  if(!SHEETS_URL) return;
+  el.textContent = "Enviando resultado...";
+  fetch(SHEETS_URL, {
+    method:"POST",
+    mode:"no-cors",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify({nick:nickAtual, documento:docAtual, acertos:acertos, total:fila.length, percentual:pct})
+  }).then(() => { el.textContent = "Resultado registrado na planilha."; })
+    .catch(() => { el.textContent = "Não foi possível registrar o resultado. Avise a staff."; });
+}
+function fim(){
+  tela("resultado");
+  const pct = Math.round(acertos / fila.length * 100);
+  $("nota").textContent = pct + "%";
+  $("resumo").textContent = `${nickAtual}, você acertou ${acertos} de ${fila.length} questões.`;
+  enviarResultado(pct);
+  const ul = $("rev");
+  ul.innerHTML = "";
+  erros.forEach(e => {
+    const li = document.createElement("li");
+    const small = document.createElement("small");
+    small.textContent = `${e.q.documento} · você marcou ${LETRAS[e.marcada]}`;
+    const en = document.createElement("div");
+    en.textContent = e.q.enunciado;
+    const ok = document.createElement("div");
+    ok.innerHTML = "<b>Correta:</b> ";
+    ok.append(`${LETRAS[e.q.correta]}) ${e.q.alternativas[e.q.correta]}`);
+    li.append(small, en, ok);
+    ul.appendChild(li);
+  });
+}
+
+$("materia").addEventListener("change", atualizarQtd);
+$("comecar").addEventListener("click", comecar);
+$("proxima").addEventListener("click", proxima);
+$("sair").addEventListener("click", () => tela("setup"));
+$("refazer").addEventListener("click", comecar);
+$("voltar").addEventListener("click", () => tela("setup"));
+try { $("nick").value = localStorage.getItem("bq-nick") || ""; } catch(e){}
+montarSetup();
+</script>
+</body>
+</html>
